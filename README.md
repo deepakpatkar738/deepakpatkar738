@@ -30,23 +30,3 @@ I am a theoretical and computational chemist from India. In my PhD, I studied ho
 &nbsp;&nbsp;
 <a href="https://www.instagram.com/deepakpatkar738" title="Instagram"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@main/assets/icons/instagram-dark.svg"><img src="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@main/assets/icons/instagram-light.svg" alt="Instagram" width="28" height="28"></picture></a>
 </p>
-
-## More software
-
-<table>
-<tr>
-<td width="50%" align="left" valign="top"><b><a href="https://github.com/deepakpatkar738/iHBEQuant">iHBEQuant</a></b><br>Calculates the energy and cooperativity of each hydrogen bond between the molecules of a cluster.</td>
-<td width="50%" align="left" valign="top"><b><a href="https://github.com/deepakpatkar738/IntraHB">IntraHB</a></b><br>Calculates the energy and cooperativity of each hydrogen bond inside a single molecule.</td>
-</tr>
-<tr>
-<td width="50%" align="left" valign="top"><b><a href="https://github.com/deepakpatkar738/CuBind">CuBind</a></b><br>Places Cu(I) and Cu(II) ions at the histidine sites of a protein structure.</td>
-<td width="50%" align="left" valign="top"><b><a href="https://github.com/deepakpatkar738/MetSiteScanner">MetSiteScanner</a></b><br>Finds possible binding sites for Cu, Zn, Fe, Co and Ni ions in a peptide.</td>
-</tr>
-</table>
-
-## Contributions
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@output/contributions-dark.svg">
-  <img src="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@output/contributions-light.svg" alt="Commits in the last year" width="100%">
-</picture>
