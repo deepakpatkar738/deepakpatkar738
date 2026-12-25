@@ -16,7 +16,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/contributions.py "$GITHUB_REPOSITORY_OWNER" graph
+      - name: Draw the graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/contributions.py "$GITHUB_REPOSITORY_OWNER" "Deepak Patkar" graph
       - name: Replace the output branch
         run: |
           cd graph

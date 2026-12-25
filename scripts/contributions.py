@@ -1,66 +1,70 @@
-"""Draw the GitHub contribution graph and activity in the default layout, in brand green.
+"""Draw a commit graph in GitHub's default layout, in brand green.
 
-Usage: python contributions.py USER OUTPUT_FOLDER
-Reads only public pages. Stops without writing if a page is not understood.
+Usage: python contributions.py USER "AUTHOR NAME" OUTPUT_FOLDER
+Counts the author's commits on the default branch of the user's public repositories
+(forks are left out). Does not need the public activity calendar of the profile.
 """
+import collections
 import datetime as dt
+import json
+import os
 import pathlib
-import re
+import subprocess
 import sys
+import tempfile
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 FONT = "font-family=\"-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif\""
-LIGHT = dict(ink="#1F2328", grey="#59636E", line="#D1D9E0", link="#1F5AA6", bar="#2F7F73",
+LIGHT = dict(ink="#1F2328", grey="#59636E", line="#D1D9E0",
              levels=("#EFF2F5", "#BFDDD8", "#7DB5AC", "#2F7F73", "#1B524A"))
-DARK = dict(ink="#F0F6FC", grey="#9198A1", line="#3D444D", link="#5C9CE6", bar="#4FB3A3",
+DARK = dict(ink="#F0F6FC", grey="#9198A1", line="#3D444D",
             levels=("#1C232C", "#1B4A43", "#2F7F73", "#4FB3A3", "#8FDDCF"))
 
 
-def fetch(url):
-    request = urllib.request.Request(url, headers={"X-Requested-With": "XMLHttpRequest"})
+def repositories(user):
+    """Return [(name, clone address)] of the public repositories that are not forks."""
+    request = urllib.request.Request(f"https://api.github.com/users/{user}/repos?type=owner&per_page=100")
+    if os.environ.get("GITHUB_TOKEN"):
+        request.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
     with urllib.request.urlopen(request, timeout=30) as reply:
-        return reply.read().decode("utf-8")
+        return [(r["full_name"], r["clone_url"]) for r in json.load(reply) if not r["fork"] and not r["private"]]
 
 
-def read_calendar(html):
-    """Return {date: (contributions, colour level 0-4)}."""
-    cells = {}
-    for tag in re.findall(r"<td[^>]*data-date[^>]*>", html):
-        cells[re.search(r'\bid="([^"]+)"', tag)[1]] = (
-            dt.date.fromisoformat(re.search(r'data-date="([^"]+)"', tag)[1]), int(re.search(r'data-level="(\d)"', tag)[1]))
+def git(*arguments):
+    return subprocess.run(["git", *arguments], check=True, capture_output=True, text=True, encoding="utf-8", timeout=120).stdout
+
+
+def commit_days(address, author):
+    """Return the local date of every commit by the author; only the history is downloaded."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        git("clone", "-q", "--bare", "--single-branch", "--filter=tree:0", address, folder)
+        if not git("-C", folder, "for-each-ref"):
+            return []
+        lines = git("-C", folder, "log", "--format=%aI|%an").splitlines()
+    return [dt.date.fromisoformat(line[:10]) for line in lines if line.split("|", 1)[1] == author]
+
+
+def summarise(commits, today):
+    """commits: a list of dates per repository. Return the calendar {date: (commits, level 0-4)}."""
+    today = max([today] + [d for dates in commits for d in dates if d <= today + dt.timedelta(days=1)])
+    start = today - dt.timedelta(days=(today.weekday() + 1) % 7 + 52 * 7)
+    count = collections.Counter(d for dates in commits for d in dates if start <= d <= today)
+    if not count:
+        sys.exit("No commits found in the last year")
+    top = max(count.values())
     days = {}
-    for target, label in re.findall(r'<tool-tip[^>]*\bfor="([^"]+)"[^>]*>([^<]+)<', html):
-        if target in cells:
-            number = re.match(r"\s*([\d,]+) contribution", label)
-            date, level = cells[target]
-            days[date] = (int(number[1].replace(",", "")) if number else 0, level)
-    if len(days) < 350 or len(days) != len(cells):
-        sys.exit(f"Calendar not understood: {len(cells)} cells, {len(days)} labels")
-    return dict(sorted(days.items()))
-
-
-def read_activity(user, today):
-    """Return the newest month with commits and its [(repository, commits)]."""
-    first = today.replace(day=1)
-    for _ in range(12):
-        last = (first + dt.timedelta(days=31)).replace(day=1) - dt.timedelta(days=1)
-        html = fetch(f"https://github.com/{user}?action=show&controller=profiles&tab=contributions"
-                     f"&user_id={user}&from={first}&to={last}")
-        if "contribution-activity-listing" not in html:
-            sys.exit("Activity page not understood")
-        html = html.split("contribution-activity-listing", 1)[1]
-        rows = re.findall(rf'href="/([^"/]+/[^"/]+)/commits\?author=[^"]*since={first}[^"]*"[^>]*>\s*([\d,]+)\s+commits?\s*<', html)
-        if rows:
-            return first, [(name, int(n.replace(",", ""))) for name, n in rows]
-        first = (first - dt.timedelta(days=1)).replace(day=1)
-    return None, []
+    for i in range((today - start).days + 1):
+        d = start + dt.timedelta(days=i)
+        days[d] = (count[d], -(-4 * count[d] // top))
+    return days
 
 
 def plural(n, one, many):
     return f"{n} {one if n == 1 else many}"
 
 
-def draw(days, month, repos, c):
+def draw(days, c):
     left, top, pitch, size = 78, 104, 20.7, 16.4
     out = []
 
@@ -74,7 +78,7 @@ def draw(days, month, repos, c):
     start -= dt.timedelta(days=(start.weekday() + 1) % 7)
     column = lambda d: left + (d - start).days // 7 * pitch
     total = sum(n for n, _ in days.values())
-    text(0, 26, 25, c["ink"], f'{plural(total, "contribution", "contributions")} in the last year')
+    text(0, 26, 25, c["ink"], f'{plural(total, "commit", "commits")} in the last year')
     out.append(f'<rect x="1" y="46" width="1198" height="258" rx="9" fill="none" stroke="{c["line"]}" stroke-width="1.5"/>')
     first = {}
     for d in days:
@@ -91,30 +95,18 @@ def draw(days, month, repos, c):
     for level in range(5):
         square(1025 + level * pitch, 270, level)
     text(1135, 285, 19, c["grey"], "More")
-    height = 308
-    if repos:
-        text(0, 356, 25, c["ink"], "Contribution activity")
-        label = month.strftime("%B")
-        out.append(f'<text x="0" y="398" font-size="20" fill="{c["ink"]}"><tspan font-weight="600">{label}</tspan>'
-                   f'<tspan fill="{c["grey"]}" dx="6">{month.year}</tspan></text>')
-        out.append(f'<path d="M190 391H1200" stroke="{c["line"]}" stroke-width="1.5"/>')
-        commits = sum(n for _, n in repos)
-        text(0, 440, 24, c["ink"], f'Created {plural(commits, "commit", "commits")} in {plural(len(repos), "repository", "repositories")}')
-        for i, (name, n) in enumerate(repos[:5]):
-            y = 478 + i * 36
-            out.append(f'<text x="0" y="{y}" font-size="21" fill="{c["link"]}">{name}'
-                       f'<tspan fill="{c["grey"]}" font-size="19" dx="14">{plural(n, "commit", "commits")}</tspan></text>')
-            out.append(f'<rect x="900" y="{y - 13}" width="{max(300 * n / commits, 12):.1f}" height="12" rx="6" fill="{c["bar"]}"/>')
-        height = 478 + (min(len(repos), 5) - 1) * 36 + 16
+    height = 306
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {height}" width="1200" height="{height}" role="img" {FONT}>\n'
-            f'<title>{total} contributions in the last year</title>\n' + "\n".join(out) + "\n</svg>\n")
+            f'<title>{total} commits in the last year</title>\n' + "\n".join(out) + "\n</svg>\n")
 
 
 if __name__ == "__main__":
-    user, folder = sys.argv[1], pathlib.Path(sys.argv[2])
-    calendar = read_calendar(fetch(f"https://github.com/users/{user}/contributions"))
-    month, repositories = read_activity(user, max(calendar))
+    user, author, folder = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+    found = repositories(user)
+    with ThreadPoolExecutor(4) as pool:
+        dates = list(pool.map(lambda r: commit_days(r[1], author), found))
+    calendar = summarise(dates, dt.datetime.now(dt.timezone.utc).date())
     folder.mkdir(parents=True, exist_ok=True)
     for name, colours in (("light", LIGHT), ("dark", DARK)):
-        (folder / f"contributions-{name}.svg").write_text(draw(calendar, month, repositories, colours), encoding="utf-8")
-    print(sum(n for n, _ in calendar.values()), "contributions;", month, repositories)
+        (folder / f"contributions-{name}.svg").write_text(draw(calendar, colours), encoding="utf-8")
+    print(sum(n for n, _ in calendar.values()), "commits in", len(found), "repositories")

@@ -48,5 +48,5 @@ I am a theoretical and computational chemist from India. In my PhD, I studied ho
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@output/contributions-dark.svg">
-  <img src="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@output/contributions-light.svg" alt="GitHub contributions in the last year and recent activity" width="100%">
+  <img src="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@output/contributions-light.svg" alt="Commits in the last year" width="100%">
 </picture>
