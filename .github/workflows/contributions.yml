@@ -26,3 +26,9 @@ jobs:
           git add .
           git commit -q -m "Update contribution graph"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" output
+      - name: Refresh the image mirror
+        continue-on-error: true
+        run: |
+          for mode in light dark; do
+            curl -sS -m 30 "https://purge.jsdelivr.net/gh/${{ github.repository }}@output/contributions-$mode.svg"
+          done
