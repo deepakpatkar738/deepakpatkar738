@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@main/assets/banner-dark.svg">
-  <img src="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@main/assets/banner-light.svg" alt="Deepak Patkar, Theoretical and Computational Chemistry. State Key Laboratory of Structural Chemistry, Fujian Institute of Research on the Structure of Matter, Chinese Academy of Sciences" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@2d91d1519b55287d4191e256f005fae336ca270e/assets/header-dark.svg">
+  <img src="https://cdn.jsdelivr.net/gh/deepakpatkar738/deepakpatkar738@2d91d1519b55287d4191e256f005fae336ca270e/assets/header-light.svg" alt="Deepak Patkar, Theoretical and Computational Chemistry, Fujian Institute of Research on the Structure of Matter" width="100%">
 </picture>
 
 ## About me
